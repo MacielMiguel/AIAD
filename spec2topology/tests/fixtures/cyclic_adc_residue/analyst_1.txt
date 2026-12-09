@@ -1,0 +1,40 @@
+Here is the design intent.
+
+```json
+{
+  "name": "cyclic_adc_residue_stage",
+  "summary": "1.5-bit/cycle MDAC residue stage (x2 gain) of a 10-bit cyclic ADC in generic 180 nm CMOS.",
+  "technology": {"process": "generic", "vdd": 1.8, "vss": 0.0, "temperature_c": [27],
+                 "notes": "no PDK yet: generic models"},
+  "parameters": [
+    {"name": "N_bits", "value": 10, "unit": "bit", "description": "ADC resolution"},
+    {"name": "f_cycle", "value": 1e7, "unit": "Hz", "description": "cycle frequency"},
+    {"name": "C_s", "value": 1e-12, "unit": "F", "description": "sampling capacitor"},
+    {"name": "C_f", "value": 1e-12, "unit": "F", "description": "feedback capacitor"},
+    {"name": "C_p", "value": 1e-13, "unit": "F", "description": "parasitic capacitance at the amplifier input"},
+    {"name": "C_load", "value": 1e-12, "unit": "F", "description": "load during amplification"},
+    {"name": "V_ref", "value": 0.5, "unit": "V", "description": "reference voltage"},
+    {"name": "V_cm", "value": 0.9, "unit": "V", "description": "signal common mode"},
+    {"name": "P_max", "value": 1e-3, "unit": "W", "description": "power budget of the residue stage"}
+  ],
+  "interfaces": [
+    {"name": "vin", "type": "analog_input", "description": "stage input, +/- V_ref around V_cm"},
+    {"name": "vres", "type": "analog_output", "description": "residue output"},
+    {"name": "d", "type": "digital_output", "description": "1.5-bit digit to the RSD logic"},
+    {"name": "vdd", "type": "supply", "description": "1.8 V"}
+  ],
+  "targets": [
+    {"name": "residue_gain_error", "min": null, "max": 0.00048828125, "unit": "",
+     "measure": "relative error of the x2 closed-loop gain", "condition": "27 C, nominal"},
+    {"name": "settling_error", "min": null, "max": 0.00048828125, "unit": "",
+     "measure": "relative residue error at the end of the amplification phase (half cycle)",
+     "condition": "full-scale step"},
+    {"name": "stage_power_w", "min": null, "max": 0.001, "unit": "W",
+     "measure": "average supply power of amplifier and bias", "condition": "VDD = 1.8 V"}
+  ],
+  "given": ["C_s = C_f = 1 pF", "comparator thresholds +/- V_ref/4", "half cycle for amplification"],
+  "out_of_scope": ["RSD digital correction", "sequencer"],
+  "assumptions": ["single-ended modelling of the residue stage for the first topology pass"],
+  "open_questions": ["Is the final implementation fully differential (needs CMFB)?"]
+}
+```

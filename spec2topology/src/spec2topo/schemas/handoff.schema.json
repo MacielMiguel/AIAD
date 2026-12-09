@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/<your-org>/analog-spec2topology/handoff.schema.json",
+  "title": "spec2topo block handoff",
+  "description": "Contract between the topology stage (A10) and the downstream sizing/verification/layout agents. One handoff.json per analog block.",
+  "type": "object",
+  "required": ["schema_version", "producer", "created_utc", "status", "block", "technology", "files", "sha256",
+               "design_variables", "targets", "sanity", "initial_performance", "provenance"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "producer": {"type": "string"},
+    "created_utc": {"type": "string"},
+    "status": {"enum": ["ready_for_sizing"]},
+    "block": {
+      "type": "object",
+      "required": ["name", "subckt", "pins", "role", "topology"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+        "subckt": {"type": "string"},
+        "pins": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "pin_descriptions": {"type": "object"},
+        "role": {"type": "string"},
+        "topology": {"type": "string"},
+        "rationale": {"type": "string"},
+        "alternatives_considered": {"type": "array", "items": {"type": "string"}},
+        "test_conditions": {"type": ["string", "null"]}
+      }
+    },
+    "technology": {"type": "object", "required": ["process", "vdd"]},
+    "files": {
+      "type": "object",
+      "required": ["netlist", "smoke_testbench", "reference_model", "test_vectors"],
+      "additionalProperties": {"type": "string"}
+    },
+    "sha256": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
+    "design_variables": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "initial", "min", "max"],
+        "properties": {
+          "name": {"type": "string"},
+          "initial": {"type": "number"}, "min": {"type": "number"}, "max": {"type": "number"},
+          "unit": {"type": "string"}, "description": {"type": "string"}
+        }
+      }
+    },
+    "targets": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "min", "max", "unit"],
+        "properties": {
+          "name": {"type": "string"},
+          "min": {"type": ["number", "null"]}, "max": {"type": ["number", "null"]},
+          "min_expr": {"type": ["string", "number", "null"]}, "max_expr": {"type": ["string", "number", "null"]},
+          "unit": {"type": "string"}, "measure": {"type": "string"}, "rationale": {"type": "string"}
+        }
+      }
+    },
+    "sanity": {
+      "type": "object", "required": ["passed", "checks"],
+      "properties": {"passed": {"const": true}, "checks": {"type": "array"}}
+    },
+    "initial_performance": {"type": "object", "additionalProperties": {"type": "number"}},
+    "system_traceability": {"type": "array"},
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "open_questions": {"type": "array", "items": {"type": "string"}},
+    "provenance": {
+      "type": "object",
+      "required": ["llm_model", "topology_iterations", "spec_sha256"],
+      "properties": {
+        "llm_model": {"type": "string"},
+        "topology_iterations": {"type": "integer"},
+        "spec_sha256": {"type": "string"},
+        "knowledge_sources": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

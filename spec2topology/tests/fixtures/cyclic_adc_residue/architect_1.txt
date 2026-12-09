@@ -1,0 +1,34 @@
+```json
+{
+  "derived_parameters": [
+    {"name": "beta", "expr": "C_f/(C_s+C_f+C_p)", "unit": "", "rationale": "feedback factor during amplification"},
+    {"name": "t_amp", "expr": "1/(2*f_cycle)", "unit": "s", "rationale": "half cycle"}
+  ],
+  "blocks": [{
+    "name": "ota",
+    "role": "residue amplifier op-amp of the MDAC",
+    "pins": ["inp", "inn", "out", "vdd", "vss"],
+    "pin_descriptions": {"inp": "non-inverting input", "inn": "inverting input", "out": "output"},
+    "targets": [
+      {"name": "dc_gain_db", "min_expr": "20*log10(2**N_bits/beta)", "max_expr": null, "unit": "dB",
+       "measure": "open-loop gain at 10 Hz", "rationale": "gain error 1/(A0*beta) below one LSB"},
+      {"name": "gbw_hz", "min_expr": "N_bits*log(2)/(2*pi*beta*t_amp)", "max_expr": null, "unit": "Hz",
+       "measure": "unity-gain frequency, open loop", "rationale": "settle to one LSB in t_amp"},
+      {"name": "pm_deg", "min_expr": "60", "max_expr": null, "unit": "deg",
+       "measure": "phase margin at gbw", "rationale": "no ringing"},
+      {"name": "power_w", "min_expr": null, "max_expr": "0.8*P_max", "unit": "W",
+       "measure": "supply power", "rationale": "20 % left for switches and bias distribution"}
+    ],
+    "test_conditions": "CL = 1 pF, input common mode 0.9 V, VDD = 1.8 V, unity DC feedback for bias",
+    "topology_hints": ["two-stage Miller OTA: high gain and swing at 1.8 V", "telescopic: swing too small"],
+    "given": "single-ended for the first pass"
+  }],
+  "traceability": [
+    {"top_target": "residue_gain_error", "served_by": ["ota.dc_gain_db"]},
+    {"top_target": "settling_error", "served_by": ["ota.gbw_hz", "ota.pm_deg"]},
+    {"top_target": "stage_power_w", "served_by": ["ota.power_w"]}
+  ],
+  "assumptions": ["slewing neglected in the settling budget"],
+  "open_questions": []
+}
+```

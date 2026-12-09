@@ -1,0 +1,69 @@
+```json
+{"topology": "two-stage Miller-compensated OTA (NMOS input pair, PMOS mirror, PMOS CS output stage)",
+ "rationale": "FIX: the inputs were swapped. The second stage inverts, so the non-inverting input must drive M2, the device on the first-stage output side (d2); inn drives the diode side M1. Two stages give >70 dB at 1.8 V; GBW = gm1/(2*pi*CC) about 75 MHz.",
+ "alternatives_considered": ["telescopic cascode: 5 stacked devices leave too little residue swing at 1.8 V",
+                             "folded cascode: needs gain boosting to reach 74 dB, more power per GBW"],
+ "design_variables": [
+  {"name": "IBIAS", "initial": "20u", "min": "2u", "max": "200u", "unit": "A", "description": "reference bias current"},
+  {"name": "L_ALL", "initial": "0.5u", "min": "0.18u", "max": "2u", "unit": "m", "description": "channel length of all devices"},
+  {"name": "W1", "initial": "10u", "min": "1u", "max": "200u", "unit": "m", "description": "input pair width (M1, M2)"},
+  {"name": "W3", "initial": "5u", "min": "1u", "max": "200u", "unit": "m", "description": "PMOS mirror load width (M3, M4)"},
+  {"name": "W5", "initial": "20u", "min": "1u", "max": "400u", "unit": "m", "description": "tail source width"},
+  {"name": "W6", "initial": "40u", "min": "2u", "max": "400u", "unit": "m", "description": "second-stage PMOS width"},
+  {"name": "W7", "initial": "40u", "min": "1u", "max": "400u", "unit": "m", "description": "second-stage sink width"},
+  {"name": "W8", "initial": "10u", "min": "1u", "max": "200u", "unit": "m", "description": "bias diode width"},
+  {"name": "CC", "initial": "1p", "min": "0.1p", "max": "10p", "unit": "F", "description": "Miller capacitor"},
+  {"name": "RZ", "initial": "2k", "min": "100", "max": "50k", "unit": "Ohm", "description": "nulling resistor"}
+ ],
+ "sanity_checks": [
+  {"name": "offset_v", "min": -0.1, "max": 0.1, "why": "unity DC feedback: output must track the common mode (fails if polarity is inverted or a device is off)"},
+  {"name": "power_w", "min": 1e-6, "max": 0.01, "why": "bias current flows and is not absurd"}
+ ]}
+```
+```spice file=netlist.cir
+* ota: two-stage Miller OTA, generic level-1 models, design variables as .param
+.param IBIAS=20u L_ALL=0.5u
+.param W1=10u W3=5u W5=20u W6=40u W7=40u W8=10u
+.param CC=1p RZ=2k
+.model nmos_l1 nmos level=1 vto=0.45 kp=280u lambda=0.08
+.model pmos_l1 pmos level=1 vto=-0.45 kp=70u lambda=0.1
+.subckt ota inp inn out vdd vss
+IB vdd nbias {IBIAS}
+M8 nbias nbias vss vss nmos_l1 w={W8} l={L_ALL}
+M5 tail nbias vss vss nmos_l1 w={W5} l={L_ALL}
+M1 d1 inn tail vss nmos_l1 w={W1} l={L_ALL}
+M2 d2 inp tail vss nmos_l1 w={W1} l={L_ALL}
+M3 d1 d1 vdd vdd pmos_l1 w={W3} l={L_ALL}
+M4 d2 d1 vdd vdd pmos_l1 w={W3} l={L_ALL}
+M6 out d2 vdd vdd pmos_l1 w={W6} l={L_ALL}
+M7 out nbias vss vss nmos_l1 w={W7} l={L_ALL}
+RZ d2 cz {RZ}
+CC cz out {CC}
+.ends ota
+```
+```spice file=tb_smoke.cir
+* smoke testbench for ota: unity DC feedback for bias, open-loop AC from inp to out
+.include netlist.cir
+VDD vdd 0 1.8
+VSS vss 0 0
+VCM cm 0 0.9
+VIN inp cm DC 0 AC 1
+X1 inp inn out vdd vss ota
+RFB out inn 1G
+CFB inn cm 1
+CL out 0 1p
+.control
+op
+let offset_v = v(out) - v(cm)
+let power_w = -i(VDD) * 1.8
+print offset_v power_w
+ac dec 50 1 10g
+meas ac dc_gain_db find vdb(out) at=10
+meas ac gbw_hz when vdb(out)=0 fall=1
+meas ac phase_rad find vp(out) at=gbw_hz
+let pm_deg = 180 + phase_rad*180/pi
+print pm_deg
+quit
+.endc
+.end
+```

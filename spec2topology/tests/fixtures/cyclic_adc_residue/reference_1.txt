@@ -1,0 +1,41 @@
+```python file=reference_model.py
+"""Golden model of the 1.5-bit/cycle residue stage (x2 MDAC) with budgeted non-idealities."""
+import math
+
+PARAMS = {
+    "N_bits": 10, "f_cycle": 1e7, "C_s": 1e-12, "C_f": 1e-12, "C_p": 1e-13, "C_load": 1e-12,
+    "V_ref": 0.5, "V_cm": 0.9, "P_max": 1e-3,
+    "beta": 0.4761904761904762, "t_amp": 5e-08,
+    # worst-case block budgets from the architecture
+    "ota_dc_gain_db": 66.65038502747463, "ota_gbw_hz": 46333476.03205683, "ota_pm_deg": 60.0, "ota_power_w": 0.0008,
+}
+
+
+def _closed_loop(params):
+    a0 = 10 ** (params["ota_dc_gain_db"] / 20)
+    beta = params["beta"]
+    static = 1.0 / (1.0 + 1.0 / (a0 * beta))          # finite-gain factor on the ideal gain
+    tau = 1.0 / (2 * math.pi * beta * params["ota_gbw_hz"])
+    settle = 1.0 - math.exp(-params["t_amp"] / tau)    # single-pole settling
+    return static, settle
+
+
+def model(inputs, params):
+    """vin is differential around V_cm, in [-V_ref, V_ref]."""
+    vin, vref = inputs["vin"], params["V_ref"]
+    d = 1 if vin > vref / 4 else (-1 if vin < -vref / 4 else 0)
+    ideal = (1 + params["C_s"] / params["C_f"]) * vin - d * (params["C_s"] / params["C_f"]) * vref
+    static, settle = _closed_loop(params)
+    return {"d": d, "vres_ideal": ideal, "vres": ideal * static * settle}
+
+
+TEST_VECTORS = [{"vin": v} for v in (0.0, 0.5, -0.5, 0.125 + 1e-4, 0.125 - 1e-4, -0.125 + 1e-4,
+                                     -0.125 - 1e-4, 0.3, -0.3, 0.0371, -0.4419)]
+
+
+def predicted_metrics(params):
+    static, settle = _closed_loop(params)
+    return {"residue_gain_error": 1.0 - static,
+            "settling_error": 1.0 - settle,
+            "stage_power_w": params["ota_power_w"]}
+```

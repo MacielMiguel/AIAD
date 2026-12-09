@@ -1,0 +1,4 @@
+google-genai>=1.0
+# development / tests
+pytest>=8
+jsonschema>=4.18

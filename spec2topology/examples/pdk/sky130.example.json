@@ -1,0 +1,12 @@
+{
+  "process": "sky130",
+  "_comment": "Example only: adjust the path to your open_pdks install (e.g. via volare) and check the device names and units against the PDK documentation.",
+  "lib_lines": [".lib /path/to/sky130A/libs.tech/ngspice/sky130.lib.spice tt"],
+  "allowed_includes": ["/path/to/sky130A/libs.tech/ngspice/sky130.lib.spice"],
+  "devices": {
+    "nmos": "sky130_fd_pr__nfet_01v8",
+    "pmos": "sky130_fd_pr__pfet_01v8",
+    "instance_note": "sky130 MOSFETs are subcircuits: instantiate them with X lines, e.g. XM1 d g s b sky130_fd_pr__nfet_01v8 W=1 L=0.15 (W and L in micrometres)"
+  },
+  "vdd": 1.8
+}
